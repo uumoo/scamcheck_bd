@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+<title>মেসেজ যাচাই | ScamCheck BD</title>
+<meta name="description" content="Paste a suspicious Bangla or English message and see its warning signs. Nothing leaves your phone.">
+<style>
+@font-face{font-family:"Hind";src:url(hind-bangla.woff2) format("woff2");unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC;font-display:swap}
+@font-face{font-family:"Hind";src:url(hind-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026;font-display:swap}
+:root{color-scheme:light;--lcd:#c6d3a0;--dim:#b7c58e;--ink:#1c2611;--pen:#a00d14}
+*{box-sizing:border-box}
+html{background:var(--lcd)}
+body{margin:0;background:var(--lcd);color:var(--ink);font:500 19px/1.6 "Hind","Noto Sans Bengali","Nirmala UI",sans-serif;min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 18px;border-bottom:3px solid var(--ink)}
+.signal{display:flex;align-items:flex-end;gap:3px;height:20px}.signal i{width:5px;background:var(--ink)}
+main{flex:1;width:100%;max-width:700px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:1.55rem;line-height:1.35;margin:0 0 14px;font-weight:500}h2{font-size:1.2rem;font-weight:500;line-height:1.4;margin:30px 0 6px;border-bottom:2px solid var(--ink)}
+p{margin:0 0 10px}[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;text-align:left}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+textarea{display:block;width:100%;min-height:170px;font:inherit;color:inherit;background:var(--dim);border:3px solid var(--ink);border-radius:0;padding:12px;resize:vertical}
+textarea::placeholder{color:#4b5a35;opacity:1}
+.count{text-align:right;font-size:.9rem;margin:4px 0 0}
+.menu{list-style:none;margin:0;padding:0}.menu button,.menu a{display:block;width:100%;padding:8px 10px;text-decoration:none}
+.menu button:hover,.menu a:hover,.menu button:focus-visible,.menu a:focus-visible{background:var(--ink);color:var(--lcd)}
+.verdict{font-size:1.75rem;line-height:1.4;margin:4px 0 6px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.25rem;line-height:2.15;margin:18px 0 6px;padding:14px 12px;background:var(--dim)}
+.hit{border:2.5px solid var(--pen);border-radius:58% 42% 55% 45%/48% 62% 38% 52%;padding:3px 7px 1px;margin:0 -2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hit.b{border-radius:44% 56% 40% 60%/60% 42% 58% 40%}
+sup{color:var(--pen);font-size:.8em;line-height:0;margin-left:3px;font-weight:500}
+ol.why{list-style:none;margin:0;padding:0}ol.why li{display:grid;grid-template-columns:34px 1fr;margin:12px 0}ol.why li>b{color:var(--pen);font-size:1.2rem;line-height:1.4;font-weight:500}ol.why strong{font-weight:500;-webkit-text-stroke:.5px;font-size:1.12rem;display:block;line-height:1.45}
+ul.do{margin:8px 0;padding-left:1.2em}ul.do li{margin:6px 0}
+.soft{position:sticky;bottom:0;display:flex;justify-content:space-between;background:var(--lcd);border-top:3px solid var(--ink)}
+.soft button{padding:12px 20px;font-size:1.1rem}.soft button:hover:not(:disabled){background:var(--ink);color:var(--lcd)}.soft button:disabled{opacity:.4;cursor:default}
+footer{font-size:.93rem;margin-top:34px}
+</style>
+</head>
+<body>
+<header class="bar"><span class="signal" aria-hidden="true"><i style="height:6px"></i><i style="height:11px"></i><i style="height:15px"></i><i style="height:20px"></i></span><span id="title"></span><button id="lang"></button></header>
+<main>
+  <section id="write">
+    <h1><label for="text" id="ask"></label></h1>
+    <textarea id="text" maxlength="3000"></textarea><p class="count" id="count" aria-hidden="true"></p>
+    <p id="hint" role="status"></p>
+    <h2 id="tryTitle"></h2><ul class="menu" id="samples"></ul>
+  </section>
+  <section id="result" hidden>
+    <h1 class="verdict" id="verdict" tabindex="-1"></h1><p id="lead"></p>
+    <div class="msg" id="marked"></div>
+    <div id="whyBox"><h2 id="whyTitle"></h2><ol class="why" id="why"></ol></div>
+    <h2 id="doTitle"></h2><ul class="do" id="do"></ul>
+  </section>
+  <section><h2 id="helpTitle"></h2><ul class="menu" id="help"></ul></section>
+  <footer><p id="privacy"></p><p><span id="made"></span> <a id="code" href="https://github.com/uumoo/scamcheck-bd"></a></p></footer>
+</main>
+<nav class="soft"><button id="left"></button><button id="right"></button></nav>
+<script src="signs.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const UI = {
+  bn: {
+    title: "মেসেজ যাচাই", other: "English", ask: "সন্দেহ হচ্ছে এমন মেসেজটা এখানে বসান", place: "মেসেজ লিখুন বা পেস্ট করুন", empty: "আগে একটা মেসেজ বসান।",
+    tryTitle: "দেখে নিন কীভাবে কাজ করে", check: "যাচাই করুন", clear: "মুছুন", back: "আরেকটা মেসেজ", copy: "ফলাফল কপি", copied: "কপি হয়েছে",
+    verdict: ["চেনা কোনো প্রতারণার লক্ষণ পাইনি", "একটু সাবধান, সন্দেহের কারণ আছে", "প্রতারণার স্পষ্ট লক্ষণ আছে"],
+    lead: ["তার মানে এই নয় যে মেসেজটা নিরাপদ। নতুন কৌশল এখানে ধরা নাও পড়তে পারে। টাকা, কোড বা ব্যক্তিগত তথ্য চাইলে আগে নিজে যাচাই করুন।", "নিচে গোল দাগ দেওয়া কথাগুলো দেখুন। কিছু করার আগে নিজে যাচাই করে নিন।", "উত্তর দেবেন না, টাকা পাঠাবেন না, লিংকে চাপ দেবেন না।"],
+    code: "এটা একটা কোডের মেসেজ মনে হচ্ছে। কোডটা কাউকে বলবেন না, কেউ ফোন করে চাইলেও না। আপনি নিজে কোড না চেয়ে থাকলে কেউ হয়তো আপনার অ্যাকাউন্টে ঢোকার চেষ্টা করছে।",
+    why: "কেন সন্দেহ", todo: "এখন কী করবেন",
+    calm: ["চেনা মানুষ বা প্রতিষ্ঠানের নাম থাকলে, আপনার আগের জানা নম্বরে ফোন করে জিজ্ঞেস করুন।", "পিন, ওটিপি বা পাসওয়ার্ড কাউকে দেবেন না।"],
+    act: ["এই নম্বরে ফোন করবেন না, উত্তরও দেবেন না।", "প্রতিষ্ঠানের অফিসিয়াল নম্বর বা অ্যাপ থেকে নিজে জেনে নিন।", "মেসেজটা মুছবেন না। অভিযোগ করতে কাজে লাগবে।", "পিন বা ওটিপি দিয়ে ফেললে এখনই পিন বদলান এবং হেল্পলাইনে ফোন করুন।", "টাকা পাঠিয়ে ফেললে যত তাড়াতাড়ি পারেন হেল্পলাইন ও পুলিশকে জানান।"],
+    help: "ফোন করে জানুন", helpList: [["বিকাশ: ১৬২৪৭", "16247"], ["নগদ: ১৬১৬৭", "16167"], ["সিআইডি সাইবার পুলিশ সেন্টার: ০১৩২০০১০১৪৮", "01320010148"], ["জরুরি সেবা: ৯৯৯", "999"]],
+    privacy: "আপনার মেসেজ এই ফোনেই থাকে। কোথাও পাঠানো হয় না, জমাও রাখা হয় না।", made: "বানিয়েছেন উমা দত্ত।", codeLink: "কোড দেখুন",
+    samples: [["কোড চাওয়ার মেসেজ", "প্রিয় গ্রাহক, আপনার বিকাশ অ্যাকাউন্ট বন্ধ হয়ে যাবে। চালু রাখতে এখনই ০১৭১২৩৪৫৬৭৮ নম্বরে ফোন করে ওটিপি বলুন।"], ["লটারির মেসেজ", "অভিনন্দন! আপনি ৫ লাখ টাকার লটারি জিতেছেন। টাকা পেতে রেজিস্ট্রেশন ফি ২৫০০ টাকা পাঠান।"], ["চাকরির মেসেজ", "Part-time job! Like YouTube videos and earn 3000-8000 taka daily. Contact on Telegram t.me/hr_job2026"], ["সাধারণ কোডের মেসেজ", "Your bKash verification code is 482913. Never share your OTP or PIN with anyone."]],
+  },
+  en: {
+    title: "ScamCheck BD", other: "বাংলা", ask: "Paste the message you are not sure about", place: "Type or paste the message", empty: "Paste a message first.",
+    tryTitle: "See how it works", check: "Check it", clear: "Clear", back: "Another message", copy: "Copy result", copied: "Copied",
+    verdict: ["No known warning signs found", "Be careful, there is reason for doubt", "Clear signs of a scam"],
+    lead: ["That does not mean the message is safe. New tricks may not be caught here. If it asks for money, a code or personal details, check it yourself first.", "Look at the circled words. Check for yourself before you do anything.", "Do not reply, do not send money, and do not tap any link."],
+    code: "This looks like a code message. Do not tell the code to anyone, even if they call and ask. If you did not request a code, someone may be trying to get into your account.",
+    why: "Why it looks doubtful", todo: "What to do now",
+    calm: ["If it names someone you know or a company, call the number you already had and ask.", "Never give anyone your PIN, OTP or password."],
+    act: ["Do not call this number, and do not reply.", "Ask the company yourself, using its official number or app.", "Do not delete the message. You may need it for a complaint.", "If you gave your PIN or OTP, change your PIN now and call the helpline.", "If you sent money, tell the helpline and the police as soon as you can."],
+    help: "Call and ask", helpList: [["bKash: 16247", "16247"], ["Nagad: 16167", "16167"], ["CID Cyber Police Centre: 01320010148", "01320010148"], ["Emergency: 999", "999"]],
+    privacy: "Your message stays on this phone. It is not sent anywhere or saved.", made: "Made by Uma Datta.", codeLink: "See the code", samples: null,
+  },
+};
+UI.en.samples = [["Someone asking for a code", UI.bn.samples[0][1]], ["A lottery message", UI.bn.samples[1][1]], ["A job message", UI.bn.samples[2][1]], ["An ordinary code message", UI.bn.samples[3][1]]];
+let lang = "bn", result = null;
+try { if (localStorage.getItem("scamcheck-lang") === "en") lang = "en"; } catch { /* storage blocked */ }
+const t = k => UI[lang][k], num = n => lang === "bn" ? String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]) : String(n);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+
+function draw() {
+  document.documentElement.lang = lang;
+  for (const [id, k] of Object.entries({title: "title", lang: "other", ask: "ask", tryTitle: "tryTitle", helpTitle: "help", privacy: "privacy", made: "made", code: "codeLink", whyTitle: "why", doTitle: "todo"})) $(id).textContent = t(k);
+  $("text").placeholder = t("place"); $("count").textContent = num($("text").value.length) + " / " + num(3000);
+  $("samples").replaceChildren(...t("samples").map(([name, text], i) => { const li = el("li"), b = el("button", `${num(i + 1)}. ${name}`); b.onclick = () => { $("text").value = text; run(); }; li.append(b); return li; }));
+  $("help").replaceChildren(...t("helpList").map(([name, tel]) => { const li = el("li"), a = el("a", name); a.href = "tel:" + tel; li.append(a); return li; }));
+  $("write").hidden = !!result; $("result").hidden = !result;
+  $("left").textContent = t(result ? "back" : "check"); $("right").textContent = t(result ? "copy" : "clear"); $("right").disabled = !result && !$("text").value;
+  if (!result) return;
+  const {level, signs, hits, code} = result, text = $("text").value;
+  $("verdict").textContent = t("verdict")[level]; $("lead").textContent = code && level === 0 ? t("code") : t("lead")[level];
+  const box = $("marked"); box.replaceChildren(); let at = 0;
+  hits.forEach((h, i) => { box.append(text.slice(at, h.start)); const m = el("span", text.slice(h.start, h.end), "hit" + (i % 2 ? " b" : "")); box.append(m, el("sup", num(signs.indexOf(h.id) + 1))); at = h.end; });
+  box.append(text.slice(at));
+  $("whyBox").hidden = !signs.length;
+  $("why").replaceChildren(...signs.map((s, i) => { const [name, reason] = about(s, lang), li = el("li"), d = el("div"); d.append(el("strong", name), reason); li.append(el("b", num(i + 1) + "."), d); return li; }));
+  $("do").replaceChildren(...t(level ? "act" : "calm").map(x => el("li", x)));
+}
+function run() {
+  if (!$("text").value.trim()) { $("hint").textContent = t("empty"); return $("text").focus(); }
+  $("hint").textContent = ""; $("text").value = $("text").value.normalize("NFC"); result = check($("text").value); draw(); scrollTo(0, 0); $("verdict").focus({preventScroll: true});
+}
+$("text").oninput = () => { $("hint").textContent = ""; $("count").textContent = num($("text").value.length) + " / " + num(3000); $("right").disabled = !$("text").value; };
+$("left").onclick = () => { if (!result) return run(); result = null; $("text").value = ""; draw(); scrollTo(0, 0); $("text").focus(); };
+$("right").onclick = async () => {
+  if (!result) { $("text").value = ""; draw(); return $("text").focus(); }
+  const lines = [t("verdict")[result.level], result.code && !result.level ? t("code") : t("lead")[result.level], ...result.signs.map((s, i) => `${num(i + 1)}. ${about(s, lang).join(": ")}`), "https://uumoo.github.io/scamcheck-bd/"];
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("right").textContent = t("copied"); setTimeout(draw, 1500); } catch { getSelection().selectAllChildren($("result")); }
+};
+$("lang").onclick = () => { lang = lang === "bn" ? "en" : "bn"; try { localStorage.setItem("scamcheck-lang", lang); } catch { /* storage blocked */ } draw(); };
+draw();
+</script>
+</body>
+</html>
